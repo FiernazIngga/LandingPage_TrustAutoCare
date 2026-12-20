@@ -442,22 +442,84 @@ Perintah ini digunakan untuk melihat hasil build production secara lokal.
 
 ---
 
-## 8. Konfigurasi Deployment
+## 8. Konfigurasi Deployment ke VPS
 
-Konfigurasi deployment frontend dikelola melalui `vite.config.ts`.
+Website Trust Auto Care n Service di-deploy menggunakan VPS Ubuntu dengan Nginx sebagai web server. Deployment dilakukan dengan membangun source code React menjadi file statis terlebih dahulu, kemudian menempatkan hasil build pada direktori website yang dilayani oleh Nginx.
 
-Bagian berikut menentukan base path website:
+### 8.1. Konfigurasi Vite
+
+Konfigurasi deployment frontend diatur melalui `vite.config.ts`.
 
 ```ts
 base: "/trust-auto-care/",
 ```
 
-Artinya, aplikasi dikonfigurasi untuk diakses melalui subdirektori `/trust-auto-care/`, bukan langsung dari root domain.
+Properti `base` menentukan alamat dasar untuk pemanggilan aset seperti JavaScript, CSS, dan gambar hasil build.
 
-Saat melakukan deployment, konfigurasi base path perlu disesuaikan dengan lokasi website yang digunakan pada web server.
+Website dikonfigurasi agar dapat diakses melalui subdirektori `/trust-auto-care/`.
 
-File hasil build yang perlu disajikan oleh web server adalah isi direktori `dist/`, bukan keseluruhan source code pengembangan.
+### 8.2. Proses Build
 
+Sebelum di-deploy, source code dibangun menggunakan perintah:
+
+```bash
+npm run build
+```
+
+Vite akan menghasilkan direktori `dist/` yang berisi file statis hasil kompilasi aplikasi.
+
+### 8.3. Penempatan File pada VPS
+
+Hasil build kemudian dipindahkan ke direktori website pada VPS:
+
+```text
+/var/www/sites/trust-auto-care/
+```
+
+Direktori tersebut berisi file `index.html` dan folder `assets/` hasil build.
+
+### 8.4. Konfigurasi Nginx
+
+Nginx digunakan untuk melayani file statis hasil build kepada pengunjung.
+
+Konfigurasi Nginx diarahkan agar permintaan ke path `/trust-auto-care/` mengambil file dari direktori website yang telah disiapkan.
+
+Dengan demikian, pengunjung dapat mengakses website melalui browser tanpa harus menjalankan development server Vite.
+
+### 8.5. Hubungan Frontend dengan Backend Chatbot
+
+Meskipun frontend di-host pada VPS, chatbot tetap berkomunikasi dengan backend melalui alamat API yang ditentukan pada environment variable:
+
+```env
+VITE_API_BASE_URL=https://trust-auto-chatbot.vercel.app
+```
+
+Artinya, VPS berfungsi sebagai tempat hosting frontend, sedangkan pemrosesan chatbot dilakukan oleh layanan backend melalui API.
+
+### 8.6. Alur Deployment
+
+```text
+Source Code React
+       |
+       v
+npm run build
+       |
+       v
+Direktori dist/
+       |
+       v
+Transfer ke VPS
+       |
+       v
+/var/www/sites/trust-auto-care/
+       |
+       v
+Nginx Web Server
+       |
+       v
+Website dapat diakses
+melalui browser
+```
 ---
 
 ## 9. Batasan dan Cakupan Source Code
